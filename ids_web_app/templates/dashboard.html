@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- ================= HEADER ================= -->
+<div class="d-flex justify-content-between align-items-center mb-4 p-4 rounded shadow"
+     style="background:#111827; border-left:5px solid #3b82f6;">
+
+    <div>
+        <h2 class="mb-1 text-white fw-bold">Security Operations Center</h2>
+        <small style="color:#cbd5e1;">
+            Live Threat Intelligence & Monitoring
+        </small>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+
+        <span class="badge px-3 py-2"
+              style="background:#dc2626; font-size:14px;">
+            🔴 LIVE
+        </span>
+
+        <!-- User Dropdown -->
+        <div class="dropdown">
+            <a class="dropdown-toggle text-decoration-none text-white fw-semibold"
+               href="#"
+               id="userDropdown"
+               role="button"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+
+                <i class="fa fa-user-circle me-2 fs-5"></i>
+                {{ current_user.full_name }}
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end custom-dropdown"
+                aria-labelledby="userDropdown">
+
+                <li>
+                    <span class="dropdown-item-text small text-white">
+                        Role: {{ current_user.role }}
+                    </span>
+                </li>
+
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                    <a class="dropdown-item text-white"
+                       href="{{ url_for('logout') }}">
+                        <i class="fa fa-sign-out-alt me-2"></i> Logout
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ================= STAT CARDS ================= -->
+<div class="row g-4">
+
+    <div class="col-md-4">
+        <div class="card p-4 shadow border-0"
+             style="background:#1f2937; border-left:4px solid #ef4444;">
+            <h6 class="text-white mb-2 fw-semibold">
+                Total Intrusions
+            </h6>
+            <h2 id="totalIntrusions"
+                class="fw-bold text-danger mb-0">
+                {{ total_intrusions }}
+            </h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-4 shadow border-0"
+             style="background:#1f2937; border-left:4px solid #f59e0b;">
+            <h6 class="text-white mb-2 fw-semibold">
+                Total Categories
+            </h6>
+            <h2 class="fw-bold text-warning mb-0">
+                {{ total_categories }}
+            </h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-4 shadow border-0"
+             style="background:#1f2937; border-left:4px solid #10b981;">
+            <h6 class="text-white mb-2 fw-semibold">
+                Active Users
+            </h6>
+            <h2 class="fw-bold text-success mb-0">
+                {{ total_users }}
+            </h2>
+        </div>
+    </div>
+
+</div>
+
+<!-- ================= CHART SECTION ================= -->
+<div class="row mt-5">
+
+    <!-- Intrusion Trend -->
+    <div class="col-md-6">
+        <div class="card p-4 shadow border-0"
+             style="background:#1f2937; height:400px;">
+
+            <h5 class="mb-3 text-white fw-semibold">
+                Intrusion Trend
+            </h5>
+
+            <div style="height:300px;">
+                <canvas id="trendChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Attack Type Distribution -->
+    <div class="col-md-6">
+        <div class="card p-4 shadow border-0"
+             style="background:#1f2937; height:400px;">
+
+            <h5 class="mb-3 text-white fw-semibold">
+                Attack Type Distribution
+            </h5>
+
+            <div style="height:300px;">
+                <canvas id="attackTypeChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- ================= SCRIPT ================= -->
+<script>
+
+let trendChart;
+let attackTypeChart;
+
+async function loadDashboardData() {
+
+    const response = await fetch("/api/dashboard-stats");
+    const data = await response.json();
+
+    document.getElementById("totalIntrusions").innerText =
+        data.total_intrusions;
+
+    /* ================= ATTACK TYPE CHART ================= */
+    if (!attackTypeChart) {
+
+        const ctx2 = document.getElementById("attackTypeChart");
+
+        attackTypeChart = new Chart(ctx2, {
+            type: "doughnut",
+            data: {
+                labels: data.attack_labels,
+                datasets: [{
+                    data: data.attack_data,
+                    backgroundColor: [
+                        "#2563eb",
+                        "#eab308",
+                        "#f97316",
+                        "#dc2626",
+                        "#8b5cf6",
+                        "#14b8a6"
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: "#ffffff" } }
+                }
+            }
+        });
+
+    } else {
+        attackTypeChart.data.labels = data.attack_labels;
+        attackTypeChart.data.datasets[0].data = data.attack_data;
+        attackTypeChart.update();
+    }
+
+}
+
+
+/* ================= INIT ================= */
+document.addEventListener("DOMContentLoaded", function() {
+
+    const ctx = document.getElementById("trendChart");
+
+    //  FIX: assign to variable
+    trendChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Intrusions",
+                data: [],
+                borderColor: "#ef4444",
+                backgroundColor: "rgba(239,68,68,0.2)",
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,   // VERY IMPORTANT
+            plugins: {
+                legend: { labels: { color: "#ffffff" } }
+            },
+            scales: {
+                x: { ticks: { color: "#ffffff" } },
+                y: { ticks: { color: "#ffffff" } }
+            }
+        }
+    });
+
+    loadDashboardData();
+
+    /* ================= AUTO REFRESH ================= */
+    setInterval(() => {
+
+        loadDashboardData();
+
+        const time = new Date().toLocaleTimeString();
+
+        trendChart.data.labels.push(time);
+        trendChart.data.datasets[0].data.push(
+            Math.floor(Math.random() * 10)
+        );
+
+        if (trendChart.data.labels.length > 10) {
+            trendChart.data.labels.shift();
+            trendChart.data.datasets[0].data.shift();
+        }
+
+        trendChart.update();
+
+    }, 5000);
+
+});
+</script>
+
+{% endblock %}

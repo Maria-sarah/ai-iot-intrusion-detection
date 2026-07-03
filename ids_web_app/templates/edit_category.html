@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3 class="mb-4">Edit Category</h3>
+
+<div class="card p-4 shadow-lg">
+
+    <form method="POST">
+
+        <div class="mb-3">
+            <label class="form-label">Category Name</label>
+            <input type="text"
+                   name="category_name"
+                   value="{{ category.category_name }}"
+                   class="form-control"
+                   required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Severity</label>
+            <select name="severity" class="form-select" required>
+                <option value="low" {% if category.severity == 'low' %}selected{% endif %}>Low</option>
+                <option value="medium" {% if category.severity == 'medium' %}selected{% endif %}>Medium</option>
+                <option value="high" {% if category.severity == 'high' %}selected{% endif %}>High</option>
+                <option value="critical" {% if category.severity == 'critical' %}selected{% endif %}>Critical</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description"
+                      class="form-control"
+                      rows="3">{{ category.description }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-warning">
+            <i class="fa fa-save me-2"></i> Update Category
+        </button>
+
+        <a href="{{ url_for('categories') }}" class="btn btn-secondary">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

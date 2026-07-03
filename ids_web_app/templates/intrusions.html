@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4 p-3 rounded"
+     style="background:#1e293b;">
+
+    <div>
+        <h2 class="mb-0">IDS</h2>
+        <small class="text-secondary">AI Based Intrusion Detection</small>
+    </div>
+
+    <!-- User Dropdown -->
+    <div class="dropdown">
+        <a class="dropdown-toggle text-decoration-none text-white"
+           href="#"
+           id="userDropdown"
+           role="button"
+           data-bs-toggle="dropdown"
+           aria-expanded="false">
+
+            <i class="fa fa-user-circle me-2 fs-5"></i>
+            {{ current_user.full_name }}
+        </a>
+
+        <ul class="dropdown-menu dropdown-menu-end custom-dropdown"
+            aria-labelledby="userDropdown">
+
+            <li>
+                <span class="dropdown-item-text small text-white">
+                    Role: {{ current_user.role }}
+                </span>
+            </li>
+
+            <li><hr class="dropdown-divider"></li>
+
+            <li>
+                <a class="dropdown-item text-white" href="{{ url_for('logout') }}">
+                    <i class="fa fa-sign-out-alt me-2"></i> Logout
+                </a>
+            </li>
+
+        </ul>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Intrusions Log</h3>
+
+   
+</div>
+
+<table id="intrusionTable" class="table table-dark table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Source IP</th>
+            <th>Destination IP</th>
+            <th>Port</th>
+            <th>Category</th>
+            <th>Severity</th>
+            <th>Time</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+{% for intrusion in intrusions %}
+<tr>
+    <td>{{ intrusion.id }}</td>
+    <td>{{ intrusion.source_ip }}</td>
+    <td>{{ intrusion.destination_ip }}</td>
+    <td>{{ intrusion.port }}</td>
+    <td>{{ intrusion.category.category_name }}</td>
+    <td>
+    {% if intrusion.category.severity == 'Critical' %}
+        <span class="badge bg-danger px-3">Critical</span>
+    {% elif intrusion.category.severity == 'High' %}
+        <span class="badge bg-warning text-dark px-3">High</span>
+    {% elif intrusion.category.severity == 'Medim' %}
+        <span class="badge bg-info text-dark px-3">Medium</span>
+    {% else %}
+        <span class="badge bg-primary px-3">Low</span>
+    {% endif %}
+</td>
+    <td>{{ intrusion.detected_at }}</td>
+
+    <td class="text-nowrap">
+
+        <!-- Delete Button -->
+        <button class="btn btn-sm btn-danger"
+                data-bs-toggle="modal"
+                data-bs-target="#deleteIntrusionModal{{ intrusion.id }}">
+            <i class="fa fa-trash"></i>
+        </button>
+
+    </td>
+</tr>
+
+<!-- DELETE MODAL -->
+<div class="modal fade"
+     id="deleteIntrusionModal{{ intrusion.id }}"
+     tabindex="-1">
+
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-white">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Delete Intrusion</h5>
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                Are you sure you want to delete intrusion ID
+                <strong>#{{ intrusion.id }}</strong> ?
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <form method="POST"
+                      action="{{ url_for('delete_intrusion', id=intrusion.id) }}">
+                    <button class="btn btn-danger">
+                        Delete
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endfor %}
+</tbody>
+</table>
+
+<script>
+$(document).ready(function(){
+    $('#intrusionTable').DataTable();
+});
+</script>
+
+{% endblock %}
